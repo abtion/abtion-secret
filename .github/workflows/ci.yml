@@ -14,7 +14,7 @@ jobs:
   # Pushes to main and non-draft PRs run normally.
   guard:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-2'] }}
+    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-1'] }}
     steps:
       - run: echo "Not a draft PR — running CI."
 
@@ -44,7 +44,7 @@ jobs:
         run: bin/brakeman
   eslint:
     needs: guard
-    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-2'] }}
+    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-1'] }}
     steps:
       - name: checkout repository
         uses: actions/checkout@v7
@@ -58,7 +58,7 @@ jobs:
         run: npm run lint
   stylelint:
     needs: guard
-    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-2'] }}
+    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-1'] }}
     steps:
       - name: checkout repository
         uses: actions/checkout@v7
@@ -84,7 +84,7 @@ jobs:
         run: bin/erb_lint --lint-all
   jest:
     needs: guard
-    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-2'] }}
+    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-1'] }}
     steps:
       - name: checkout repository
         uses: actions/checkout@v7
@@ -104,7 +104,7 @@ jobs:
           path: coverage/js/lcov.info
   prettier:
     needs: guard
-    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-2'] }}
+    runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-1'] }}
     steps:
       - name: checkout repository
         uses: actions/checkout@v7
