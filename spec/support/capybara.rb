@@ -1,6 +1,21 @@
 # frozen_string_literal: true
 
 require "capybara/rspec"
+require "capybara/selenium/driver_specializations/chrome_driver"
+
+# Chrome 128+ rejects '*' as an origin in the Storage.clearDataForOrigin CDP
+# command that capybara 3.40.0 uses in ChromeDriver#reset!. Fall back to
+# Network.clearBrowserCookies, which does not require an origin.
+module ChromeDriverStorageClearPatch
+  def reset!
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError => e
+    raise unless e.message.include?("is not a valid URL")
+
+    execute_cdp("Network.clearBrowserCookies")
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeDriverStorageClearPatch)
 
 # Default driver registrations
 # https://github.com/teamcapybara/capybara/blob/master/lib/capybara/registrations/drivers.rb
