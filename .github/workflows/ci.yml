@@ -162,10 +162,13 @@ jobs:
       REDIS_URL: redis://localhost:6379
 
     services:
-      # Heroku Key-Value Store runs Valkey 9. Rack::Attack throttles every request in the Redis
-      # cache store, so /up goes through Redis too.
+      # Heroku Key-Value Store runs Valkey 9.1 and moves production to its newer patch releases
+      # by itself, so this follows 9.1 rather than pinning one. Not `9`: Valkey's 9.2 is out, but
+      # Heroku has not released it.
+      # Rack::Attack throttles every request in the Redis cache store, so /up goes through Redis
+      # too.
       redis:
-        image: valkey/valkey:9-alpine
+        image: valkey/valkey:9.1-alpine
         ports:
           - 6379:6379
         options: --health-cmd "valkey-cli ping" --health-interval 2s --health-timeout 5s --health-retries 5
