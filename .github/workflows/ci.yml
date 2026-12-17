@@ -154,8 +154,11 @@ jobs:
   boot-smoke:
     needs: guard
     runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && vars.DEPENDABOT_RUNNERS || vars.RUNNERS)['linux-2'] }}
+    timeout-minutes: 15
 
     env:
+      # Install only the gems Heroku installs, so code that needs a development or test gem fails.
+      BUNDLE_WITHOUT: development:test
       REDIS_URL: redis://localhost:6379
 
     services:
