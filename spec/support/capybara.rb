@@ -1,21 +1,6 @@
 # frozen_string_literal: true
 
 require "capybara/rspec"
-require "capybara/selenium/driver_specializations/chrome_driver"
-
-# Chrome 128+ rejects '*' as an origin in the Storage.clearDataForOrigin CDP
-# command that capybara 3.40.0 uses in ChromeDriver#reset!. Fall back to
-# Network.clearBrowserCookies, which does not require an origin.
-module ChromeDriverStorageClearPatch
-  def reset!
-    super
-  rescue Selenium::WebDriver::Error::InvalidArgumentError => e
-    raise unless e.message.include?("is not a valid URL")
-
-    execute_cdp("Network.clearBrowserCookies")
-  end
-end
-Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeDriverStorageClearPatch)
 
 # Default driver registrations
 # https://github.com/teamcapybara/capybara/blob/master/lib/capybara/registrations/drivers.rb
@@ -24,6 +9,34 @@ Capybara.configure do |config|
   config.server_port = 9887 + ENV["TEST_ENV_NUMBER"].to_i
   config.default_max_wait_time = 5
 end
+
+# Chrome 158+ rejects the "*" origin that Capybara 3.40.0 passes to
+# Storage.clearDataForOrigin when it resets a session, so every system spec
+# errors in its teardown:
+#   https://github.com/teamcapybara/capybara/issues/2865
+# Older Chrome keeps the "*" call: clearing per origin leaves sessionStorage
+# behind there.
+# Remove this once a Capybara release stops passing "*".
+module ChromeResetWildcardOriginFallback
+  private
+
+  def execute_cdp(cmd, params = {})
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError
+    raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+    return unless params[:storageTypes].include?("local_storage")
+
+    visited_origins.each { |origin| super(cmd, { origin: origin, storageTypes: "local_storage" }) }
+  end
+
+  def visited_origins
+    urls = execute_cdp("Page.getNavigationHistory")["entries"].pluck("url")
+    urls.map { |url| Addressable::URI.parse(url).origin }.uniq.grep(/\Ahttp/)
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWildcardOriginFallback)
 
 # Rails doesn't respect the driver settings provided directly to capybara:
 # https://github.com/rails/rails/issues/34379
