@@ -1,8 +1,11 @@
 export default function generatePassword(passwordLength) {
-  const hex = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+  const alphabet =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+  const bytes = crypto.getRandomValues(new Uint8Array(passwordLength))
   let output = ""
-  for (let i = 0; i < passwordLength; ++i) {
-    output += hex.charAt(Math.floor(Math.random() * hex.length))
+  for (const byte of bytes) {
+    // Uint8 has 256 possible values, it divides cleanly with 64 chars in alphabet
+    output += alphabet[byte & 63]
   }
   return output
 }
